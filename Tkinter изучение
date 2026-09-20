@@ -45,3 +45,39 @@ kn = ttk.Button(windows,text="Переход на окно", command=okno)
 kn.grid()
 
 windows.mainloop()
+
+
+
+Вариант 2
+
+
+
+windows = Tk()
+windows.geometry("500x500")
+windows.title("События Tkinter")
+windows.config(bg="brown",relief="flat")
+
+
+knopka = ttk.Button(windows,text="Перемещай", cursor="watch")
+knopka.place(y=250, x=220)
+xod = 20
+
+def left():
+    x = knopka.winfo_x()
+    if x > 0:
+        knopka.place(x=x - xod)
+
+def right():
+    x = knopka.winfo_x()
+    if x < 420:
+        knopka.place(x=x + xod)
+
+windows.columnconfigure(index=1, weight=1)
+windows.rowconfigure(index=1, weight=1)
+
+manip1 = ttk.Button(windows,text="Left", command=left)
+manip1.grid(column=1,row=1,sticky="sw",ipady=20,ipadx=60)
+manip2 = ttk.Button(windows,text="Right", command=right)
+manip2.grid(column=1,row=1,sticky="se",ipady=20,ipadx=60)
+
+windows.mainloop()
