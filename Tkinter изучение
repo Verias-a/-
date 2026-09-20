@@ -1,0 +1,47 @@
+windows = Tk()
+windows.geometry("500x500")
+windows.title("События Tkinter")
+windows.config(bg="orange",relief="flat")
+
+
+def okno():
+    new_okno = Toplevel()
+    new_okno.title("Второе Окно")
+    new_okno.geometry("500x500")
+    new_okno.config(bg="blue", )
+    knopka = ttk.Button(new_okno, text="Перемещай", cursor="watch")
+    knopka.grid()
+
+    xod = 20
+
+    def left(event):
+        x = knopka.winfo_x()
+        if x > 0:
+            knopka.place(x=x - xod)
+    def right(event):
+        x = knopka.winfo_x()
+        if x < 420:
+            knopka.place(x=x + xod)
+    def down(event):
+        y = knopka.winfo_y()
+        if y < 450:
+            knopka.place(y=y + xod)
+    def up(event):
+        y = knopka.winfo_y()
+        if y > 10:
+            knopka.place(y=y - xod)
+
+
+
+    # Передвижение Вправо и Влево
+    knopka.bind("<Left>",left)
+    knopka.bind("<Right>",right)
+    # При необходимости использовать Down and Up
+    knopka.bind("<Down>",down)
+    knopka.bind("<Up>",up)
+
+# Кнопка для перехода на новое окно
+kn = ttk.Button(windows,text="Переход на окно", command=okno)
+kn.grid()
+
+windows.mainloop()
