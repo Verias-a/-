@@ -1,0 +1,920 @@
+import os
+import pygame.mixer as mixer
+
+from datetime import datetime
+from tkinter import *
+from tkinter import ttk, messagebox
+import pymysql
+
+window = Tk()
+window.geometry("700x500")
+window.title("mess_registration")
+
+connection = pymysql.connect(
+    host="localhost",
+    port=3306,
+    user="root",
+    password="1234",
+    database="registration",
+    charset="utf8mb4"
+)
+# with connection.cursor() as cursor:
+# cursor = connection.cursor()
+# cursor.execute("SELECT * FROM regist")
+# res_show = cursor.fetchall()
+# print(res_show)
+mixer.init()
+logged_in_surname = ""
+logged_in_name = ""
+logged_in_email = ""
+logged_in_phone = ""
+
+
+# ================= ФУНКЦИИ УПРАВЛЕНИЯ ОКНОМ =================
+def activ_fullscreen(event):
+    window.attributes("-fullscreen", True)
+
+
+def no_fullscreen(event):
+    window.attributes("-fullscreen", False)
+
+
+def exit_full():
+    window.destroy()
+
+
+# ================= ФУНКЦИИ ПРОВЕРКИ ПОЛЕЙ =================
+def check_zapolnenia():
+    if (vhod_email.get().strip() and vhod_phone.get().strip() and vhod_password.get().strip()):
+        knopka_voyti_mess.config(state="normal")
+    else:
+        knopka_voyti_mess.config(state="disabled")
+
+
+def check():
+    surname1 = surname.get().strip()
+    name1 = name.get().strip()
+    patronymic1 = patronymic.get().strip()
+    email1 = email.get().strip()
+    phone1 = phone.get().strip()
+    password1 = password.get().strip()
+
+    if all([surname1, name1, patronymic1, email1, phone1, password1]) and all(
+            [surname1, name1, patronymic1, email1, phone1, password1]) != "":
+        kn_regist.config(state="normal")
+    else:
+        kn_regist.config(state="disabled")
+
+
+# ================= ФУНКЦИИ для работы с БАЗОЙ ДАННЫХ =================
+def entrance():
+    surname0 = surname.get().strip()
+    name0 = name.get().strip()
+    patronymic0 = patronymic.get().strip()
+    email0 = email.get().strip()
+    phone0 = phone.get().strip()
+    password0 = password.get().strip()
+
+    cursor1 = connection.cursor()
+    sql = "INSERT INTO regist (surname, name, patronymic, email, phone, password) VALUES (%s, %s, %s, %s, %s, %s)"
+    cursor1.execute(sql, (surname0, name0, patronymic0, email0, phone0, password0))
+    connection.commit()
+    messagebox.showinfo("Успех", "Вы успешно зарегистрированы! Теперь вы можете войти.")
+
+    # Очистка полей и сброс кнопок
+    knopka_voyti.config(state="normal")
+    for entry in [surname, name, patronymic, email, phone, password]:
+        entry.delete(0, END)
+    kn_regist.config(state="disabled")
+    # surname.delete(0,END)
+    # name.delete(0, END)
+    # patronymic.delete(0, END)
+    # email.delete(0, END)
+    # phone.delete(0, END)
+    # password.delete(0, END)
+
+
+def check_to_vhod():
+    # "Проверка данных при входе"
+    email_input = vhod_email.get().strip()  # Email
+    phone_input = vhod_phone.get().strip()  # телефон
+    pwd_input = vhod_password.get().strip()  # Пароль
+
+    cursor = connection.cursor()
+    # Ищем совпадение по email ИЛИ телефону, НО пароль должен совпадать обязательно
+    sql = "Select surname,name,email,phone From regist where (email = %s OR phone = %s) AND password = %s"
+    cursor.execute(sql, (email_input, phone_input, pwd_input))
+    user_data = cursor.fetchone()  # Получаем одну строку, если найдено
+
+    if user_data:
+        # Объявляем переменные глобальными, чтобы сохранить данные о пользователе
+        global logged_in_surname, logged_in_name, logged_in_email, logged_in_phone
+        logged_in_surname = user_data[0]
+        logged_in_name = user_data[1]
+        logged_in_email = user_data[2]
+        logged_in_phone = user_data[3]
+
+        vhod_email.delete(0, END)
+        vhod_phone.delete(0, END)
+        vhod_password.delete(0, END)
+        knopka_voyti_mess.config(state="disabled")
+
+        messen()  # Открываем мессенджер
+    else:
+        messagebox.showerror("Ошибка входа", "Неверный Email/телефон или пароль!\nПроверьте правильность ввода.")
+
+
+# ================= ФУНКЦИИ МЕССЕНДЖЕРА =================
+# Основное окно Мессенджера
+def messen():
+    window.withdraw()
+    mess = Toplevel(window)
+    mess.title("Мессенджер launch")
+    mess.geometry("700x500")
+
+    def activ_fullscreen(event):
+        mess.attributes("-fullscreen", True)
+
+    def no_fullscreen(event):
+        mess.attributes("-fullscreen", False)
+
+    def on_exit_reg():
+        mess.destroy()
+        window.deiconify()
+
+    def on_close():
+        mess.destroy()
+        window.destroy()
+
+    def page_update():
+        for widget in center_frame.winfo_children():
+            widget.destroy()
+
+    def show_my_page():
+        # Очищаем центральный фрейм
+        for widget in center_frame.winfo_children():
+            widget.destroy()
+
+        # Создаем контент для "Моя страница"
+        label_title = ttk.Label(center_frame, text="Моя страница", font=("Arial", 18, "bold"))
+        label_title.pack(pady=20)
+
+        info_frame_my_page = ttk.LabelFrame(center_frame, text="Личные данные", padding=20)
+        info_frame_my_page.pack(pady=10, padx=40, fill="x")
+
+        label_image_user = ttk.Label(info_frame_my_page, relief="groove")
+        label_image_user.pack(padx=10, pady=10, ipady=50, ipadx=50, anchor="w")
+
+        # Используем глобальные переменные, сохраненные при входе
+        label_info = ttk.Label(info_frame_my_page, text=f"Пользователь: {logged_in_surname} {logged_in_name}",
+                               font=("Arial", 12))
+        label_info.pack(anchor="w", pady=5)
+
+        label_email = ttk.Label(info_frame_my_page, text=f"Email: {logged_in_email}", font=("Arial", 11))
+        label_email.pack(anchor="w", pady=5)
+
+        label_phone = ttk.Label(info_frame_my_page, text=f"Телефон: {logged_in_phone}", font=("Arial", 11))
+        label_phone.pack(anchor="w", pady=5)
+
+        # Сохраняем текущую функцию страницы
+        page_update.current_page = show_my_page
+
+    def show_messenger():
+        # Очищаем центральный фрейм
+        for widget in center_frame.winfo_children():
+            widget.destroy()
+
+        label_title = ttk.Label(center_frame, text="Мессенджер", font=("Arial", 16, "bold"))
+        label_title.pack(pady=3)
+
+        # Фрейм для чата
+        chat_frame = ttk.Frame(center_frame)
+        chat_frame.pack(fill=BOTH, expand=True, padx=20, pady=10)
+
+        # История чата
+        chat_history = Text(chat_frame, height=15, width=60, wrap="word", state="disabled")
+
+        # Добавляем скроллбар для истории чата
+        scrollbar = ttk.Scrollbar(chat_frame, orient="vertical", command=chat_history.yview)
+        scrollbar.pack(side=RIGHT, fill=Y, padx=10, pady=10)
+        chat_history.config(yscrollcommand=scrollbar.set)
+        # уточнение себе не трогать chat_history
+        chat_history.pack(fill=BOTH, expand=True, padx=5, pady=5)
+
+        # Фрейм для ввода сообщения и кнопки отправки
+        input_frame = ttk.Frame(chat_frame)
+        input_frame.pack(fill=X, padx=5, pady=5)
+
+        # Поле ввода сообщения
+        chat_entry = ttk.Entry(input_frame)
+        chat_entry.pack(side=LEFT, fill=X, expand=True, padx=5, ipady=5)
+
+        connection = pymysql.connect(
+            host="localhost",
+            port=3306,
+            user="root",
+            password="1234",
+            database="registration",
+            charset="utf8mb4"
+        )
+
+        # Функция отправки сообщения
+        # Загрузка истории сообщений из БД
+        def load_messages():
+            cursor = connection.cursor()
+            cursor.execute("SELECT sender, message, time FROM messages ORDER BY time ASC LIMIT 100")
+            messages = cursor.fetchall()
+
+            my_name = f"{logged_in_name} {logged_in_surname}".strip()
+
+            chat_history.config(state=NORMAL)
+            chat_history.delete(1.0, END)  # Очищаем текущее содержимое
+
+            for sender, message, timestamp in messages:
+                if timestamp:
+                    time_str = timestamp.strftime("%H:%M")
+                else:
+                    time_str = "??:??"
+
+                # заготовка
+                if sender == my_name:
+                    metka = "🟢 "
+                    sender = metka + my_name
+                else:
+                    metka = logged_in_email or "Гость"
+
+                chat_history.insert(END, f"[{time_str}] {sender}: {message}\n")
+
+            chat_history.see(END)  # Прокрутка вниз
+            chat_history.config(state=DISABLED)
+
+        # Загружаем историю при открытии
+        load_messages()
+
+        # Функция отправки сообщения
+        def send_message():
+            message = chat_entry.get().strip()
+            if message:
+                current_time = datetime.now()
+                # sender = "Вы"
+                sender = f"{logged_in_surname} {logged_in_name}".strip()
+                if not sender:
+                    sender = logged_in_email or "Гость"
+
+                # Сохраняем в БД
+                cursor = connection.cursor()
+                sql = "INSERT INTO messages (sender, message, time) VALUES (%s, %s, %s)"
+                cursor.execute(sql, (sender, message, current_time))
+                connection.commit()
+
+                # Добавляем в интерфейс
+                chat_history.config(state=NORMAL)
+                time_str = current_time.strftime("%H:%M")
+                chat_history.insert(END, f"[{time_str}] {sender}: {message}\n")
+                chat_history.see(END)
+                chat_history.config(state=DISABLED)
+
+                chat_entry.delete(0, END)
+
+        # Кнопка отправки
+        btn_send = ttk.Button(input_frame, text="Отправить", command=send_message)
+        btn_send.pack(side=RIGHT)
+
+        chat_entry.bind("<Return>", lambda event: send_message())
+
+        # Сохраняем текущую функцию страницы
+        page_update.current_page = show_messenger
+
+    def show_music():
+        connection1 = pymysql.connect(host="localhost", port=3306, user="root", password="1234", database="music_list",
+                                      charset="utf8mb4")
+        # 1. Очистка экрана
+        for widget in center_frame.winfo_children():
+            widget.destroy()
+
+        label_title = ttk.Label(center_frame, text="🎵 Музыка", font=("Arial", 16, "bold"))
+        label_title.pack(pady=10)
+
+        music_frame = ttk.Frame(center_frame)
+        music_frame.pack(fill=BOTH, expand=True, padx=20, pady=10)
+
+        # Левая панель
+        left_frame = ttk.LabelFrame(music_frame, width=80, text="Плейлист", relief="groove")
+        left_frame.pack(side=LEFT, fill=Y)
+
+        columns = ("id", "name")
+        tree_left = ttk.Treeview(left_frame, columns=columns, show="headings", height=15)
+        tree_left.heading("id", text="ID")
+        tree_left.heading("name", text="Категории")
+
+        tree_left.column("id", width=0, stretch=False)
+        tree_left.column("name", width=120, anchor="center")
+        tree_left.pack(fill=BOTH, expand=True, pady=10)
+
+        cursor_cat = connection1.cursor()
+        sql_cat = "SELECT id,name FROM category_music Order by name ASC"
+        cursor_cat.execute(sql_cat)
+        result_cat = cursor_cat.fetchall()
+        for row in result_cat:
+            tree_left.insert("", END, values=row)
+        tree_left.bind("<<TreeviewSelect>>", lambda event: update_tracks_table())
+
+        # Правая часть
+        right_frame = ttk.Frame(music_frame)
+        right_frame.pack(side=LEFT, fill=BOTH, expand=True)
+
+        # Таблица треков
+        columns = ("id", "title_music", "author", "time", "date")
+        tree = ttk.Treeview(right_frame, columns=columns, show="headings", height=15)
+        tree.heading("id", text="ID")
+        tree.heading("title_music", text="Название")
+        tree.heading("author", text="Исполнитель")
+        tree.heading("time", text="Время")
+        tree.heading("date", text="Дата")
+
+        tree.column("id", width=50, anchor="center")
+        tree.column("title_music", width=200, anchor="w")
+        tree.column("author", width=150, anchor="w")
+        tree.column("time", width=150, anchor="center")
+        tree.column("date", width=150, anchor="center")
+        tree.pack(fill=BOTH, expand=True, pady=10, padx=20)
+
+        # Панель управления
+        control_frame = ttk.LabelFrame(right_frame, text="Управление", relief="groove")
+        control_frame.pack(fill=X, pady=10, padx=30)
+
+        label_status = ttk.Label(control_frame, text="Выберите трек и нажмите Play", foreground="gray")
+        label_status.pack(pady=5)
+
+        music_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "music")
+
+        def find_audio_file(title):
+            path = os.path.join(music_file, f"{title}")
+            if os.path.isfile(path):
+                return path
+            return None
+
+        def st_back():
+            all_list = tree.get_children()
+            if not all_list:
+                return
+            selected = tree.selection()
+            if not selected:
+                back_track = all_list[-1]
+            else:
+                current = selected[0]
+                current_index = all_list.index(current)
+                if current_index - 1 >= 0:
+                    back_track = all_list[current_index - 1]
+                else:
+                    back_track = all_list[-1]
+            tree.selection_set(back_track)
+            tree.see(back_track)
+            st_play()
+
+        def st_next():
+            all_list = tree.get_children()
+            if not all_list:
+                return
+            selected = tree.selection()
+            if not selected:
+                next_track = all_list[0]
+            else:
+                current = selected[0]
+                current_index = all_list.index(current)
+                if current_index + 1 < len(all_list):
+                    next_track = all_list[current_index + 1]
+                else:
+                    next_track = all_list[0]
+            tree.selection_set(next_track)
+            tree.see(next_track)
+            st_play()
+
+        def st_play():
+            selected = tree.selection()
+            if not selected:
+                label_status.config(text="⚠️ Сначала выберите трек!", foreground="red")
+                return
+
+            item = tree.item(selected[0])
+            music_choice_play = item['values'][1]
+            label_status.config(text=f"▶ Играет: {music_choice_play}", foreground="green")
+
+            file_path = find_audio_file(music_choice_play)
+            if not file_path:
+                label_status.config(text=f"Файл не найден: music/{music_choice_play}.mp3", foreground="red")
+                return
+            mixer.music.load(file_path)
+            mixer.music.play()
+
+        def st_stop():
+            mixer.music.stop()
+            label_status.config(text="⏹ Остановлено", foreground="blue")
+
+        def update_tracks_table():
+            cat_selected = tree_left.selection()
+            for item in tree.get_children():
+                tree.delete(item)
+            # 3. Если выбрана категория - берем её ID, если нет - показываем всё
+            if cat_selected:
+                category_id = tree_left.item(cat_selected[0])['values'][0]
+                sql = """
+                    SELECT t.id, t.title_music, t.author, t.time, t.date 
+                    FROM track_playlist as t
+                    JOIN cat_and_track as ct ON ct.track_id = t.id
+                    WHERE ct.cate_id = %s
+                    ORDER BY t.author, t.title_music """
+            else:
+                sql = """
+                    SELECT t.id, t.title_music, t.author, t.time, t.date 
+                    FROM track_playlist as t
+                    ORDER BY t.author, t.title_music """
+                category_id = None
+
+            # 4. Выполняем запрос и заполняем таблицу
+            cursor = connection1.cursor()
+            if category_id:
+                cursor.execute(sql, (category_id,))
+            else:
+                cursor.execute(sql)
+
+            for row in cursor.fetchall():
+                tree.insert("", END, values=row)
+
+        btn_frame = ttk.Frame(control_frame)
+        btn_frame.pack(pady=5)
+
+        kn_back_track = ttk.Button(btn_frame, text="⟪⟪", command=st_back)
+        kn_back_track.pack(side=LEFT, padx=5)
+        kn_play = ttk.Button(btn_frame, text="▶ Play", command=st_play, width=10)
+        kn_play.pack(side=LEFT, padx=5)
+        kn_stop = ttk.Button(btn_frame, text="⏹ Stop", command=st_stop, width=10)
+        kn_stop.pack(side=LEFT, padx=5)
+        kn_next = ttk.Button(btn_frame, text="⟫⟫", command=st_next)
+        kn_next.pack(side=LEFT, padx=5)
+
+        # Загрузка списка из БД
+
+        # cursor = connection1.cursor()
+        # sql_music = """SELECT t.id, t.title_music,t.author,t.time,t.date
+        #     FROM track_playlist as t
+        #     LEFT JOIN cat_and_track as ct ON ct.track_id = t.id
+        #     LEFT JOIN category_music as cat ON cat.id = ct.cate_id
+        #     ORDER BY t.author, t.title_music"""
+        # cursor.execute(sql_music)
+        # result_music = cursor.fetchall()
+        # for row in result_music:
+        #     tree.insert("", END, values=row)
+
+        update_tracks_table()
+        # Сохраняем текущую функцию страницы для кнопки обновления
+        page_update.current_page = show_music
+
+    def show_news(page=0):
+        # Очищаем центральный фрейм
+        for widget in center_frame.winfo_children():
+            widget.destroy()
+
+        # заголовок окна "Новости"
+        label_title = ttk.Label(center_frame, text="📰 Новости и Объявления", font=("Arial", 16, "bold"))
+        label_title.pack(pady=10)
+
+        # данные для новостей
+        news_frame = ttk.Frame(center_frame, relief="groove")
+        news_frame.pack(fill=BOTH, expand=True, padx=20, pady=10)
+
+        connection = pymysql.connect(
+            host="localhost",
+            port=3306,
+            user="root",
+            password="1234",
+            database="registration",
+            charset="utf8mb4"
+        )
+        cursor = connection.cursor()
+        page_str = 5
+        cursor.execute("SELECT COUNT(*) FROM news")
+        news = cursor.fetchone()[0]
+        all_pages = max(1, (news + page_str - 1) // page_str)
+        if page < 0:
+            page = 0
+        if page >= all_pages:
+            page = all_pages - 1
+        offset = page * page_str
+        sql_news = """SELECT n.title, n.content, n.author_id, c.name
+            FROM cat_news AS cn
+            LEFT JOIN news AS n ON n.id = cn.news_id
+            LEFT JOIN category AS c ON cn.category_id = c.id
+            ORDER BY n.id DESC
+            LIMIT %s OFFSET %s """
+        cursor.execute(sql_news, (page_str, offset))
+        result_news = cursor.fetchall()
+
+        for new in result_news:
+            title, content, author_id, category = new
+
+            card = ttk.Frame(news_frame, relief="groove")
+            card.pack(fill="x", padx=20, pady=6)
+
+            title_new = ttk.Label(card, text=title or "(без заголовка)", font=("Arial", 12, "bold"), wraplength=600)
+            title_new.pack(anchor="w", padx=5, pady=5)
+            author_new = ttk.Label(card, text=f"📁 {category or '—'}   👤 Автор: {author_id}", font=("Arial", 9),
+                                   foreground="gray")
+            author_new.pack(anchor="w", padx=5, pady=5)
+            content_new = ttk.Label(card, text=content or "(описание отсутствует)", font=("Arial", 10), wraplength=600)
+            content_new.pack(anchor="w", padx=5, pady=5)
+
+        naviget = ttk.Frame(news_frame)
+        naviget.pack(fill="x", padx=20, pady=0, expand=True, anchor="s")
+
+        kn_back_page = ttk.Button(naviget, text="◀ Назад", command=lambda: show_news(page - 1))
+        kn_back_page.pack(side="left")
+
+        title_num = ttk.Label(naviget, text=f"Страница {page + 1} из {all_pages}")
+        title_num.pack(side="left", expand=True)
+
+        kn_next_page = ttk.Button(naviget, text="Вперёд ▶", command=lambda: show_news(page + 1))
+        kn_next_page.pack(side="right")
+
+        if page == 0:
+            kn_back_page.state(["disabled"])
+        if page >= all_pages - 1:
+            kn_next_page.state(["disabled"])
+        # columns = ("title", "content", "author", "category")
+        # tree_news = ttk.Treeview(news_frame, columns=columns, show="headings")
+        # tree_news.pack(fill=BOTH, expand=True, padx=20, pady=10)
+        #
+        # tree_news.heading("title", text="Заголовок")
+        # tree_news.heading("content", text="Описание")
+        # tree_news.heading("author", text="ID Автора")
+        # tree_news.heading("category", text="Категория")
+        #
+        # tree_news.column("title", width=100, anchor="center")
+        # tree_news.column("content", width=150, anchor="center")
+        # tree_news.column("author", width=50, anchor="center")
+        # tree_news.column("category", width=100, anchor="center")
+
+        # connection = pymysql.connect(
+        #     host="localhost",
+        #     port=3306,
+        #     user="root",
+        #     password="1234",
+        #     database="registration",
+        #     charset="utf8mb4"
+        # )
+
+        # cursor = connection.cursor()
+        # sql_new = """ SELECT n.title, n.content, n.author_id, c.name
+        #         FROM cat_news AS cn
+        #         LEFT JOIN news as n ON n.id = cn.news_id
+        #         LEFT JOIN category as c ON cn.category_id = c.id
+        #         ORDER BY c.name DESC """
+        # cursor.execute(sql_new)
+        # result_news = cursor.fetchall()
+        # for new in result_news:
+        #     tree_news.insert("", END, values=new)
+
+        # Сохраняем текущую функцию страницы
+        page_update.current_page = show_news
+
+    def show_shop():
+        for widget in center_frame.winfo_children():
+            widget.destroy()
+
+        label_title = ttk.Label(center_frame, text="Магазин", font=("Arial", 16, "bold"))
+        label_title.pack(pady=10)
+
+        # Создаем Notebook для вкладок магазина
+        shop_notebook = ttk.Notebook(center_frame)
+        shop_notebook.pack(fill=BOTH, expand=True, padx=20, pady=10)
+
+        # ===== ВКЛАДКА 1: КАТАЛОГ ТОВАРОВ =====
+        catalog_frame = ttk.Frame(shop_notebook)
+        shop_notebook.add(catalog_frame, text="📦 Каталог товаров")
+
+        kn_ka = ttk.Button(catalog_frame, text="🛒 Купить выбранный товар")
+        kn_ka.pack(side=BOTTOM)
+        # Treeview для каталога
+        columns_catalog = ("id", "category", "tovar", "price", "kol_vo")
+        tree_catalog = ttk.Treeview(catalog_frame, columns=columns_catalog, show="headings", height=12)
+
+        tree_catalog.heading("id", text="ID")
+        tree_catalog.heading("category", text="Категория")
+        tree_catalog.heading("tovar", text="Наименование товара")
+        tree_catalog.heading("price", text="Цена (₽)")
+        tree_catalog.heading("kol_vo", text="Количество")
+
+        tree_catalog.column("id", width=50, anchor="center")
+        tree_catalog.column("category", width=150, anchor="center")
+        tree_catalog.column("tovar", width=300, anchor="w")
+        tree_catalog.column("price", width=100, anchor="center")
+        tree_catalog.column("kol_vo", width=100, anchor="center")
+
+        tree_catalog.pack(fill=BOTH, expand=True, padx=10, pady=10)
+
+        scroll_cat = ttk.Scrollbar(catalog_frame, orient="vertical", command=tree_catalog.yview)
+        tree_catalog.configure(yscrollcommand=scroll_cat.set)
+
+        tree_catalog.pack(side=LEFT, fill=BOTH, expand=True, padx=10, pady=10)
+        scroll_cat.pack(side=RIGHT, fill=Y, padx=10, pady=10)
+
+        connection1 = pymysql.connect(
+            host="localhost",
+            port=3306,
+            user="root",
+            password="1234",
+            database="magazin1",
+            charset="utf8mb4"
+        )
+        cursor = connection1.cursor()
+        sql_m = """SELECT t.id,c.name, t.name,t.price, t.kol_vo FROM tovars as t 
+                    JOIN tov_and_cat as t_c ON t.id = t_c.tov_id
+                    JOIN category as c ON t_c.cat_id = c.id
+                    ORDER BY c.name, t.name """
+        cursor.execute(sql_m)
+        result1 = cursor.fetchall()
+        for stroka in result1:
+            tree_catalog.insert("", END, values=stroka)
+
+        # ===== ВКЛАДКА 2: КОРЗИНА / ПОКУПКИ =====
+        cart_frame = ttk.Frame(shop_notebook)
+        shop_notebook.add(cart_frame, text="🛒 Корзина / Покупки")
+
+        # Treeview для корзины
+        columns_cart = ("surname", "name", "tovar", "price", "status")
+        tree_cart = ttk.Treeview(cart_frame, columns=columns_cart, show="headings", height=15)
+
+        tree_cart.heading("surname", text="Фамилия покупателя")
+        tree_cart.heading("name", text="Имя покупателя")
+        tree_cart.heading("tovar", text="Товар")
+        tree_cart.heading("price", text="Цена (₽)")
+        tree_cart.heading("status", text="Статус")
+
+        tree_cart.column("surname", width=150, anchor="w")
+        tree_cart.column("name", width=120, anchor="w")
+        tree_cart.column("tovar", width=250, anchor="w")
+        tree_cart.column("price", width=100, anchor="center")
+        tree_cart.column("status", width=100, anchor="center")
+
+        scroll_cart = ttk.Scrollbar(cart_frame, orient="vertical", command=tree_cart.yview)
+        tree_cart.configure(yscrollcommand=scroll_cart.set)
+        tree_cart.pack(side=LEFT, fill=BOTH, expand=True, padx=10, pady=10)
+        scroll_cart.pack(side=RIGHT, fill=Y, pady=10)
+
+        connection2 = pymysql.connect(
+            host="localhost",
+            port=3306,
+            user="root",
+            password="1234",
+            database="magazin1",
+            charset="utf8mb4"
+        )
+        cursor = connection2.cursor()
+        sql_c = """ SELECT cl.surname,cl.name, tov.name,ROUND(tov.kol_vo * tov.price, 2) AS total_price,tov.kol_vo, toc.status 
+            FROM tovars AS tov
+            JOIN tovars_order_client AS toc ON tov.id = toc.tovar_id
+            JOIN client AS cl ON toc.client_id = cl.id
+            ORDER BY cl.surname,cl.name DESC """
+        cursor.execute(sql_c)
+        result2 = cursor.fetchall()
+        for row in result2:
+            tree_cart.insert("", END, values=row)
+
+        # ===== ВКЛАДКА 3: СТАТИСТИКА ПОКУПОК =====
+        stats_frame = ttk.Frame(shop_notebook)
+        shop_notebook.add(stats_frame, text="📊 Статистика")
+
+        # Treeview для статистики
+        columns_stats = ("tovar", "kol_vo_prodaj", "avg_price", "total_price")
+        tree_stats = ttk.Treeview(stats_frame, columns=columns_stats, show="headings", height=12)
+
+        tree_stats.heading("tovar", text="Товар")
+        tree_stats.heading("kol_vo_prodaj", text="Кол-во продаж")
+        tree_stats.heading("avg_price", text="Сред. цена")
+        tree_stats.heading("total_price", text="Выручка")
+
+        tree_stats.column("tovar", width=200, anchor="w")
+        tree_stats.column("kol_vo_prodaj", width=100, anchor="center")
+        tree_stats.column("avg_price", width=150, anchor="center")
+        tree_stats.column("total_price", width=200, anchor="w")
+
+        tree_stats.pack(fill=BOTH, expand=True, padx=10, pady=10)
+
+        scroll_cat2 = ttk.Scrollbar(stats_frame, orient="vertical", command=tree_stats.yview)
+        tree_stats.configure(yscrollcommand=scroll_cat2.set)
+
+        tree_stats.pack(side=LEFT, fill=BOTH, expand=True, padx=10, pady=10)
+        scroll_cat2.pack(side=RIGHT, fill=Y, padx=10, pady=10)
+
+        connection3 = pymysql.connect(
+            host="localhost",
+            port=3306,
+            user="root",
+            password="1234",
+            database="magazin1",
+            charset="utf8mb4"
+        )
+        cursor = connection3.cursor()
+        sql_st = """ SELECT 
+            tov.name AS "Товар",
+            COUNT(toc.id) AS "Кол-во продаж",
+            ROUND(AVG(tov.price), 2) AS "Сред. цена",
+            ROUND(SUM(tov.price * tov.kol_vo), 2) AS "Выручка"
+            FROM tovars AS tov
+            JOIN tovars_order_client AS toc ON tov.id = toc.tovar_id
+            GROUP BY tov.id, tov.name
+            ORDER BY "Выручка" DESC"""
+        cursor.execute(sql_st)
+        result3 = cursor.fetchall()
+        for rowa in result3:
+            tree_stats.insert("", END, values=rowa)
+
+        page_update.current_page = show_shop
+
+    # Главный Фраме для создания остальных виджетов
+    main_frame = ttk.Frame(mess, relief="sunken")
+    main_frame.pack(fill=BOTH, expand=True)
+
+    frame_up = ttk.Frame(main_frame, width=250, relief="groove")
+    frame_up.pack(side=TOP, fill=X, padx=10, pady=10)
+
+    lenta_frame = ttk.Frame(main_frame, width=300, relief="sunken")
+    lenta_frame.pack(side=BOTTOM, fill=X, padx=20, pady=(0, 40))  # fill=X, не Y!
+
+    # 2. Затем упаковываем БОКОВЫЕ панели с expand=True
+    vidjet_frame = ttk.Frame(main_frame, width=150, relief="groove")
+    vidjet_frame.pack(side=LEFT, fill=Y, padx=20, pady=40)
+    vidjet_frame.pack_propagate(False)
+
+    frame_right = ttk.Frame(main_frame, width=50, relief="groove")
+    frame_right.pack(side=RIGHT, fill=Y, padx=40, pady=40)
+    frame_right.pack_propagate(False)
+
+    # 3. Центральный фрейм (если нужен) должен иметь expand=True
+    center_frame = ttk.Frame(main_frame, relief="groove")
+    center_frame.pack(fill=BOTH, pady=40, expand=True)  # ← Занимает всё оставшееся место
+
+    # главные кнопки для сайта
+    btn_exit = ttk.Button(frame_up, text="←", command=on_exit_reg)
+    btn_exit.pack(pady=0, side=LEFT, padx=5)
+    btn_exit = ttk.Button(frame_up, text="↻", command=page_update)
+    btn_exit.pack(pady=0, side=LEFT, padx=5)
+    btn_exit = ttk.Button(frame_up, text="Выйти из аккаунта", command=on_close)
+    btn_exit.pack(pady=0, side=RIGHT, padx=5)
+
+    label_time = ttk.Label(frame_up, text="hello user", font=("system", 11, "bold"))
+    label_time.pack(anchor="w", ipadx=80, padx=20, pady=10)
+
+    def vremy():
+        now = datetime.now()
+        label_time.config(text=now.strftime("%d.%m.%Y 🕒 %H:%M:%S"))
+        label_time.after(1000)
+
+    vremy()
+    # search_entry = ttk.Entry(frame_up)
+    # search_entry.pack(anchor="w", ipadx=80, padx=20, pady=10)
+    # search_entry.insert(0, "Поиск...")
+
+    okno_in_center = ttk.Notebook(center_frame)
+    okno_in_center.pack(fill=BOTH, expand=True)
+
+    page_my_str = ttk.Frame(okno_in_center)
+    page_my_str.pack()
+
+    kn_my_str = ttk.Button(vidjet_frame, width=21, text="👤 Моя страница", command=show_my_page)
+    kn_my_str.pack(fill=X, pady=3, padx=5)
+    kn_messendjer = ttk.Button(vidjet_frame, width=21, text="💬 Мессенджер", command=show_messenger)
+    kn_messendjer.pack(fill=X, pady=3, padx=5)
+    kn_music = ttk.Button(vidjet_frame, width=21, text="🎵 Музыка", command=show_music)
+    kn_music.pack(fill=X, pady=3, padx=5)
+    kn_news = ttk.Button(vidjet_frame, width=21, text="📰 Новости/Объявления", command=show_news)
+    kn_news.pack(fill=X, pady=3, padx=5)
+    kn_tovars_shop = ttk.Button(vidjet_frame, width=21, text="🛒 Магазин", command=show_shop)
+    kn_tovars_shop.pack(fill=X, pady=3, padx=5)
+
+    # surname1 = surname.get().strip()
+    # name1 = name.get().strip()
+    # patronymic1 = patronymic.get().strip()
+    # email1 = email.get().strip()
+    # phone1 = phone.get().strip()
+    # password1 = password.get().strip()
+
+    # connection = cursor_db()
+    # cursor = connection.cursor()
+    #
+    # sql = "INSERT INTO regist (surname, name, patronymic, email, phone, password) VALUES (%s, %s, %s, %s, %s, %s)"
+    # cursor.execute(sql,(surname1, name1, patronymic1, email1, phone1, password1))
+    # # connection.commit()
+    mess.bind("<KeyPress-F1>", activ_fullscreen)
+    mess.bind("<KeyPress-F2>", no_fullscreen)
+
+    mess.protocol("WM_DELETE_WINDOW", on_close)
+    show_my_page()  # Открываем страницу по умолчанию
+
+
+# ================= ИНТЕРФЕЙС (ГЛАВНОЕ ОКНО) =================
+# +++++++++++ 1 NoteBook +++++++++++
+nbook = ttk.Notebook()
+
+okno_reg = ttk.Frame(nbook)
+okno_entrance = ttk.Frame(nbook)
+
+okno_reg.pack(fill=BOTH, expand=True)
+okno_entrance.pack(fill=BOTH, expand=True)
+
+nbook.add(okno_reg, text="Регистрация")
+nbook.add(okno_entrance, text="Вход")
+nbook.pack(expand=True, fill=BOTH)
+
+# --- Вкладка Регистрации ---
+# +++++++++++ 2 NoteBook +++++++++++
+ntbook_choice = ttk.Notebook(okno_reg)
+regist_okno = ttk.Frame(ntbook_choice)
+ntbook_choice.add(regist_okno, text="Зарегистрироваться")
+ntbook_choice.pack(expand=True, pady=50, padx=50, ipadx=150, ipady=300, fill=BOTH)
+
+# форма заполнения для регистрации
+label1 = ttk.Label(regist_okno, text="Фамилия:")
+label1.place(x=235, y=40)
+label2 = ttk.Label(regist_okno, text="Имя:")
+label2.place(x=250, y=80)
+label3 = ttk.Label(regist_okno, text="Отчество:")
+label3.place(x=240, y=120)
+label4 = ttk.Label(regist_okno, text="Email:")
+label4.place(x=250, y=160)
+label5 = ttk.Label(regist_okno, text="Телефон:")
+label5.place(x=240, y=200)
+label6 = ttk.Label(regist_okno, text="Пароль:")
+label6.place(x=240, y=240)
+
+surname = ttk.Entry(regist_okno, width=40)
+surname.place(x=300, y=40)
+
+name = ttk.Entry(regist_okno, width=40)
+name.place(x=300, y=80)
+
+patronymic = ttk.Entry(regist_okno, width=40)
+patronymic.place(x=300, y=120)
+
+email = ttk.Entry(regist_okno, width=40)
+email.place(x=300, y=160)
+
+phone = ttk.Entry(regist_okno, width=40)
+phone.place(x=300, y=200)
+# ======= Скрытие пароля =======
+password = ttk.Entry(regist_okno, show="●", width=40)
+password.place(x=300, y=240)
+
+# Важно написать за место "normal" disabled для кнопки
+kn_regist = ttk.Button(regist_okno, text="Зарегистрироваться на сайте", state="disabled", command=entrance)
+kn_regist.place(x=210, y=290)
+
+# после регистрации кнопка должна активироваться для входа (ппс)
+knopka_voyti = ttk.Button(regist_okno, text="Войти 💻", state="normal", command=messen)
+knopka_voyti.place(x=380, y=290)
+
+# --- Вкладка Входа ---
+# +++++++++++ 3 NoteBook +++++++++++
+ntbook_ent = ttk.Notebook(okno_entrance)
+ent_frame = ttk.Frame(ntbook_ent)
+ntbook_ent.add(ent_frame, text="Войти")
+ntbook_ent.pack(expand=True, pady=100, padx=150, ipadx=50, ipady=300, fill=BOTH)
+
+label_email = ttk.Label(ent_frame, text="Email")
+label_email.place(x=95, y=65)
+
+label_phone = ttk.Label(ent_frame, text="Телефон")
+label_phone.place(x=75, y=100)
+
+label_password = ttk.Label(ent_frame, text="Пароль")
+label_password.place(x=80, y=135)
+
+vhod_email = ttk.Entry(ent_frame, width=40)
+vhod_email.place(x=130, y=65)
+
+vhod_phone = ttk.Entry(ent_frame, width=40)
+vhod_phone.place(x=130, y=100)
+
+vhod_password = ttk.Entry(ent_frame, width=40, show="●")
+vhod_password.place(x=130, y=135)
+# кнопка для входа по уже существующей информации в бд
+knopka_voyti_mess = ttk.Button(ent_frame, width=40, text="Войти", state="disabled", command=check_to_vhod)
+knopka_voyti_mess.place(y=220, x=100)
+
+# ================= ПРИВЯЗКА СОБЫТИЙ =================
+# Привязываем проверку заполнения к полям ВХОДА
+for entry_pole in [vhod_email, vhod_phone, vhod_password]:
+    entry_pole.bind("<KeyRelease>", lambda verification: check_zapolnenia())
+
+for entry_widget in [surname, name, patronymic, email, phone, password]:
+    entry_widget.bind("<KeyRelease>", lambda event: check())
+
+knopka_exit = ttk.Button(regist_okno, text="Выход из Мессенджера", command=exit_full)
+knopka_exit.place(x=0, y=0)
+knopka_exit = ttk.Button(ent_frame, text="Выход из Мессенджера", command=exit_full)
+knopka_exit.place(x=0, y=0)
+
+window.bind("<KeyPress-F1>", activ_fullscreen)
+window.bind("<KeyPress-F2>", no_fullscreen)
+
+window.mainloop()
