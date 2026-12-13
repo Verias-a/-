@@ -200,13 +200,15 @@ CREATE TABLE IF NOT EXISTS `track_playlist` (
   `time` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   `date` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Дамп данных таблицы music_list.track_playlist: ~2 rows (приблизительно)
+-- Дамп данных таблицы music_list.track_playlist: ~5 rows (приблизительно)
 INSERT INTO `track_playlist` (`id`, `title_music`, `author`, `time`, `date`) VALUES
 	(1, 'Группа крови', 'Кино', ' 4:30', '2026-12-07 23:10:32'),
 	(2, 'Звезда по имени Солнце', 'Кино', '4:15', '2026-12-07 23:11:38'),
-	(3, 'Bad Guy', 'Billie Eilish', '3:14', '2026-12-07 23:12:02');
+	(3, 'Bad Guy', 'Billie Eilish', '3:14', '2026-12-07 23:12:02'),
+	(4, 'Флейта', 'Поль Мориа', '3:59', '2026-12-12 17:46:57'),
+	(5, 'Релакс.mp3', 'Арфа Флейта', '3:28', '2026-12-12 17:56:08');
 
 
 -- Дамп структуры базы данных registration
@@ -250,23 +252,43 @@ INSERT INTO `category` (`id`, `name`) VALUES
 	(5, 'Общее'),
 	(6, 'Обновление');
 
+-- Дамп структуры для таблица registration.messages
+CREATE TABLE IF NOT EXISTS `messages` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `sender` varchar(100) DEFAULT NULL,
+  `message` text,
+  `time` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Дамп данных таблицы registration.messages: ~6 rows (приблизительно)
+INSERT INTO `messages` (`id`, `sender`, `message`, `time`) VALUES
+	(1, 'Вы', 'gt', '2026-12-12 12:30:09'),
+	(2, 'Гость', 'Ответ', '2026-12-13 17:29:11'),
+	(3, 'Иванов Иван', 'Ответ мой', '2026-12-13 17:36:03'),
+	(4, 'Иванов Иван', 'я', '2026-12-13 17:41:12'),
+	(5, 'Гость', 'Hello', '2026-12-13 18:03:15'),
+	(6, 'Иванов Иван', 'Hello? Who you', '2026-12-13 18:03:45');
+
 -- Дамп структуры для таблица registration.news
 CREATE TABLE IF NOT EXISTS `news` (
   `id` int NOT NULL AUTO_INCREMENT COMMENT 'Уникальный идентификатор',
   `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT 'Заголовок новости',
   `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT 'Содержание новости',
-  `author_id` int DEFAULT NULL COMMENT 'ID автора (если есть таблица пользователей)',
-  PRIMARY KEY (`id`) USING BTREE
+  `author_id` int DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  KEY `FK_news_regist` (`author_id`),
+  CONSTRAINT `FK_news_regist` FOREIGN KEY (`author_id`) REFERENCES `regist` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC;
 
 -- Дамп данных таблицы registration.news: ~6 rows (приблизительно)
 INSERT INTO `news` (`id`, `title`, `content`, `author_id`) VALUES
 	(1, '📢 Новое обновление платформы!', 'Мы добавили новые функции: магазин, музыку и улучшенный мессенджер. ', 1),
-	(2, '🎉 Акция: скидка 20% на премиум', 'Только до конца месяца! Получите премиум-подписку со скидкой 20%. ', 2),
-	(3, '📰 Важное объявление от администрации', 'важаемые пользователи! С 15 декабря запланированы технические работы. ', 3),
-	(4, '🔧 Технические работы завершены', 'Все системы работают в штатном режиме. Приносим извинения за неудобства.', 4),
-	(5, '🎵 Добавлен раздел музыки', 'Теперь вы можете слушать музыку прямо в мессенджере! ', 5),
-	(6, '🛒 Открыт магазин товаров', 'В мессенджере появился магазин. Покупайте товары, отслеживайте заказы ', 6);
+	(2, '🎉 Акция: скидка 20% на премиум', 'Только до конца месяца! Получите премиум-подписку со скидкой 20%. ', 8),
+	(3, '📰 Важное объявление от администрации', 'важаемые пользователи! С 15 декабря запланированы технические работы. ', 10),
+	(4, '🔧 Технические работы завершены', 'Все системы работают в штатном режиме. Приносим извинения за неудобства.', 2),
+	(5, '🎵 Добавлен раздел музыки', 'Теперь вы можете слушать музыку прямо в мессенджере! ', 11),
+	(6, '🛒 Открыт магазин товаров', 'В мессенджере появился магазин. Покупайте товары, отслеживайте заказы ', 10);
 
 -- Дамп структуры для таблица registration.regist
 CREATE TABLE IF NOT EXISTS `regist` (
